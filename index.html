@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventPass Pro — Event Pass Designer & QR Ticket Verifier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/30">
+          EP
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">EventPass Pro</h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Invitation Pass Generator &amp; QR Verification Suite</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center bg-slate-800/80 p-1 rounded-xl border border-slate-700/60" role="tablist">
+        <button id="tab-designer" class="tab-btn active px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition" data-tab="designer">
+          1. Pass Designer
+        </button>
+        <button id="tab-scanner" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition" data-tab="scanner">
+          2. QR Scanner &amp; Verify
+        </button>
+        <button id="tab-registry" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5" data-tab="registry">
+          <span>3. Issued Registry</span>
+          <span id="registry-badge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-indigo-600 text-white">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- TAB 1: DESIGNER & GENERATOR -->
+    <section id="view-designer" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left Controls Panel -->
+      <div class="lg:col-span-5 space-y-5">
+        <!-- Step 1: Card Template -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-400">Step 1 · Invitation Card</h2>
+            <span class="text-xs text-slate-400">PNG / JPG / WebP</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" class="preset-card-btn bg-slate-800 hover:bg-slate-750 border border-slate-700 rounded-lg p-2 text-left transition" data-preset="tech">
+              <div class="h-10 rounded bg-gradient-to-br from-indigo-900 via-slate-900 to-cyan-900 mb-1.5 border border-indigo-500/30"></div>
+              <p class="text-xs font-medium text-slate-200 truncate">Tech Summit</p>
+            </button>
+            <button type="button" class="preset-card-btn bg-slate-800 hover:bg-slate-750 border border-slate-700 rounded-lg p-2 text-left transition" data-preset="wedding">
+              <div class="h-10 rounded bg-gradient-to-br from-amber-950 via-stone-900 to-rose-950 mb-1.5 border border-amber-500/30"></div>
+              <p class="text-xs font-medium text-slate-200 truncate">Royal Gala</p>
+            </button>
+            <button type="button" class="preset-card-btn bg-slate-800 hover:bg-slate-750 border border-slate-700 rounded-lg p-2 text-left transition" data-preset="concert">
+              <div class="h-10 rounded bg-gradient-to-br from-fuchsia-950 via-purple-950 to-slate-950 mb-1.5 border border-fuchsia-500/30"></div>
+              <p class="text-xs font-medium text-slate-200 truncate">VIP Concert</p>
+            </button>
+          </div>
+
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-4 cursor-pointer transition bg-slate-950/50">
+            <span class="text-xs font-medium text-slate-200">Upload Custom Invitation Card Image</span>
+            <span class="text-[11px] text-slate-400 mt-0.5">Click to browse local file</span>
+            <input id="card-upload" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Event Name</label>
+              <input id="event-name" type="text" value="Annual Tech Summit 2026" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Pass Tier / Category</label>
+              <select id="pass-tier" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <option value="VIP ALL-ACCESS">VIP ALL-ACCESS</option>
+                <option value="GENERAL ENTRY">GENERAL ENTRY</option>
+                <option value="SPEAKER / GUEST">SPEAKER / GUEST</option>
+                <option value="BACKSTAGE">BACKSTAGE</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Attendee Details -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-400">Step 2 · Attendee Details</h2>
+            <div class="flex bg-slate-800 rounded-lg p-0.5 text-xs">
+              <button type="button" id="mode-single-btn" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium">Single</button>
+              <button type="button" id="mode-bulk-btn" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white">Bulk List</button>
+            </div>
+          </div>
+
+          <div id="single-attendee-fields" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Attendee Name</label>
+                <input id="guest-name" type="text" value="Abhishek Pandey" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Role / Subtitle (Optional)</label>
+                <input id="guest-role" type="text" value="Keynote Delegate" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3">
+              <div>
+                <p class="text-xs font-medium text-slate-200">Attendee Photo / Avatar</p>
+                <p class="text-[11px] text-slate-400">Optional portrait overlay on pass</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg cursor-pointer transition">
+                  Upload Photo
+                  <input id="avatar-upload" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button type="button" id="clear-avatar-btn" class="px-2.5 py-1.5 bg-slate-800/60 hover:bg-rose-900/40 text-xs text-slate-300 rounded-lg transition">
+                  Default
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="bulk-attendee-fields" class="hidden space-y-2">
+            <label class="block text-xs text-slate-400">Enter one attendee per line (<code class="text-indigo-300">Name, Subtitle</code>)</label>
+            <textarea id="bulk-names" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-xs font-mono text-slate-100 focus:outline-none focus:border-indigo-500" placeholder="Abhishek Pandey, Speaker&#10;Mohd Javed, Backend Lead&#10;Srishti Gusain, Guest">Abhishek Pandey, Speaker
+Mohd Javed, Backend Lead
+Srishti Gusain, Guest</textarea>
+          </div>
+        </div>
+
+        <!-- Step 3: Element Layout & Styling -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-400">Step 3 · Position &amp; Style</h2>
+            <span class="text-[11px] text-slate-400">Drag elements directly on canvas</span>
+          </div>
+
+          <!-- Active Element Selector -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" class="el-select-btn active py-2 px-3 rounded-lg border text-xs font-medium transition" data-el="name">
+              Name Label
+            </button>
+            <button type="button" class="el-select-btn py-2 px-3 rounded-lg border text-xs font-medium transition" data-el="photo">
+              Guest Photo
+            </button>
+            <button type="button" class="el-select-btn py-2 px-3 rounded-lg border text-xs font-medium transition" data-el="qr">
+              QR Code
+            </button>
+          </div>
+
+          <!-- Controls for Selected Element -->
+          <div id="element-inspector" class="space-y-3 pt-1">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input id="el-visible" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-indigo-600 focus:ring-0" />
+                <span>Show <strong id="selected-el-title" class="text-white">Name Label</strong> on pass</span>
+              </label>
+              <button type="button" id="center-el-btn" class="text-[11px] text-indigo-400 hover:text-indigo-300">Center X</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>X Position</span>
+                  <span id="val-x">50%</span>
+                </div>
+                <input id="ctrl-x" type="range" min="0" max="100" value="50" class="w-full accent-indigo-500" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Y Position</span>
+                  <span id="val-y">50%</span>
+                </div>
+                <input id="ctrl-y" type="range" min="0" max="100" value="50" class="w-full accent-indigo-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span id="size-label">Size / Scale</span>
+                  <span id="val-size">32</span>
+                </div>
+                <input id="ctrl-size" type="range" min="12" max="260" value="32" class="w-full accent-indigo-500" />
+              </div>
+              <div id="color-control-wrap">
+                <label class="block text-[11px] text-slate-400 mb-1">Primary Color</label>
+                <div class="flex items-center gap-2">
+                  <input id="ctrl-color" type="color" value="#ffffff" class="h-8 w-12 rounded bg-slate-950 border border-slate-700 cursor-pointer" />
+                  <select id="ctrl-shape" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                    <option value="circle">Circle Frame</option>
+                    <option value="rounded">Rounded Square</option>
+                    <option value="square">Sharp Square</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Live Preview & Export -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Interactive Pass Canvas</h2>
+              <p class="text-xs text-slate-400">Click and drag Name, Photo, or QR Code to place them anywhere</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="ticket-id-preview" class="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-800 text-indigo-300 border border-slate-700">
+                ID: EVT-PREVIEW
+              </span>
+            </div>
+          </div>
+
+          <!-- Canvas Container -->
+          <div class="flex-1 bg-slate-950/90 border border-slate-800 rounded-xl p-4 flex items-center justify-center overflow-auto min-h-[420px]">
+            <div class="relative inline-block shadow-2xl">
+              <canvas id="pass-canvas" class="max-w-full max-h-[560px] rounded-lg cursor-grab active:cursor-grabbing block"></canvas>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-400">
+              Every generated pass is cryptographically signed &amp; logged for instant gate verification.
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button type="button" id="issue-single-btn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition">
+                Issue &amp; Download Pass (PNG)
+              </button>
+              <button type="button" id="issue-bulk-btn" class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-600/25 transition">
+                Generate All &amp; Download ZIP
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: QR SCANNER & VERIFICATION -->
+    <section id="view-scanner" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Gate QR Ticket Scanner</h2>
+            <p class="text-xs text-slate-400">Scan via webcam, upload a pass image, or enter Ticket ID</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="start-cam-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+              Start Camera
+            </button>
+            <button type="button" id="stop-cam-btn" class="hidden px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition">
+              Stop Camera
+            </button>
+          </div>
+        </div>
+
+        <!-- Video Scanner Box -->
+        <div class="relative bg-slate-950 border border-slate-800 rounded-xl overflow-hidden aspect-video flex items-center justify-center">
+          <video id="scanner-video" class="w-full h-full object-cover hidden" playsinline></video>
+          <canvas id="scanner-hidden-canvas" class="hidden"></canvas>
+          <div id="scanner-placeholder" class="text-center p-6 space-y-2">
+            <div class="w-12 h-12 rounded-full bg-slate-900 border border-slate-700 mx-auto flex items-center justify-center text-indigo-400 font-bold">
+              QR
+            </div>
+            <p class="text-sm font-medium text-slate-300">Camera Standby</p>
+            <p class="text-xs text-slate-500">Click "Start Camera" to scan live QR codes or upload a pass image below</p>
+          </div>
+          <div id="scan-reticle" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center">
+            <div class="w-48 h-48 border-2 border-indigo-400 rounded-2xl shadow-[0_0_0_9999px_rgba(2,6,23,0.55)]"></div>
+          </div>
+        </div>
+
+        <!-- Upload Image to Verify & Manual Lookup -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <label class="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 rounded-xl cursor-pointer text-xs font-medium text-slate-200 transition">
+            <span>Scan Pass Image File</span>
+            <input id="qr-image-upload" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <form id="manual-verify-form" class="flex gap-2">
+            <input id="manual-ticket-input" type="text" placeholder="Enter Ticket ID (EVT-...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-indigo-500" />
+            <button type="submit" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-semibold text-white transition">
+              Verify
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Verification Result Card -->
+      <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white mb-1">Verification Status</h2>
+          <p class="text-xs text-slate-400 mb-6">Real-time authenticity &amp; duplicate entry check</p>
+
+          <div id="verify-result-box" class="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 text-center space-y-3">
+            <div class="w-14 h-14 rounded-full bg-slate-900 border border-slate-800 mx-auto flex items-center justify-center text-slate-500 text-xl font-bold">
+              ?
+            </div>
+            <h3 class="text-lg font-semibold text-slate-300">Ready to Verify</h3>
+            <p class="text-xs text-slate-500 max-w-sm mx-auto">
+              Scan an attendee's pass QR code or upload a generated pass PNG to validate entry rights.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <span>Recent Gate Scans</span>
+          <button type="button" id="clear-scan-log-btn" class="text-slate-400 hover:text-slate-200">Clear Log</button>
+        </div>
+        <ul id="recent-scans-list" class="mt-2 space-y-2 max-h-40 overflow-y-auto text-xs">
+          <li class="text-slate-500 italic">No scans recorded in this session yet.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: ISSUED TICKETS REGISTRY -->
+    <section id="view-registry" class="tab-view hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Issued Passes &amp; Check-In Registry</h2>
+          <p class="text-xs text-slate-400">Stored locally in your browser. Export or import JSON backup for multi-device gate check-in.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="registry-search" type="text" placeholder="Search name or ID..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+          <button type="button" id="export-db-btn" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-medium text-slate-200 transition">
+            Export JSON
+          </button>
+          <label class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-medium text-slate-200 cursor-pointer transition">
+            Import JSON
+            <input id="import-db-input" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button type="button" id="reset-db-btn" class="px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/50 rounded-lg text-xs font-medium text-rose-300 transition">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-950 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+              <th class="py-3 px-4">Ticket ID</th>
+              <th class="py-3 px-4">Attendee</th>
+              <th class="py-3 px-4">Event &amp; Tier</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="registry-table-body" class="divide-y divide-slate-800/80 text-xs">
+            <tr>
+              <td colspan="5" class="py-8 text-center text-slate-500">No passes issued yet. Design and generate a pass in Tab 1.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="qr-scratchpad" class="hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
